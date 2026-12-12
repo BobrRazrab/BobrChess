@@ -348,11 +348,11 @@ class _BoardWidgetState() extends State<BoardWidget> {
     var file = fromFile;
     var rank = fromRank;
     for (final (stepFile, stepRank) in steps) {
-      file += stepFile;
+      file = File(file.value + stepFile);
       rank += stepRank;
       squares.add(
         Square.values.firstWhere(
-          (square) => square.file == file && square.rank.index == rank,
+          (square) => square.file == file && square.rank.value == rank,
         ),
       );
     }
@@ -395,7 +395,7 @@ class _BoardWidgetState() extends State<BoardWidget> {
       final pointsRight = fileIncreases == (orientation == Side.white);
       return pointsRight ? _KnightArrowDirection.right : _KnightArrowDirection.left;
     }
-    final rankIncreases = to.rank.index > from.rank.index;
+    final rankIncreases = to.rank.value > from.rank.value;
     final pointsUp = rankIncreases == (orientation == Side.white);
     return pointsUp ? _KnightArrowDirection.up : _KnightArrowDirection.down;
   }
