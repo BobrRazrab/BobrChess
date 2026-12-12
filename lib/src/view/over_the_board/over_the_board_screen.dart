@@ -206,6 +206,7 @@ class _BodyState() extends ConsumerState<_Body> {
               Expanded(
                 child: SafeArea(
                   child: GameLayout(
+                    showGothamToolbar: true,
                     key: _boardKey,
                     topTable: _Player(
                       side: orientation.opposite,

@@ -216,6 +216,7 @@ class const _TvGameBody({
         );
 
         return GameLayout(
+          showGothamToolbar: true,
           orientation: variantBoardOrientation(
             variant: gameState.game.meta.variant,
             youAre: gameState.orientation,

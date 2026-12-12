@@ -416,6 +416,7 @@ class _PlayableGameBoardState() extends ConsumerState<_PlayableGameBoard> {
       child: WakelockWidget(
         shouldEnableOnFocusGained: () => shell.playable,
         child: GameLayout(
+          showGothamToolbar: true,
           boardKey: widget.boardKey,
           controllerParams: ControllerBoardParams(
             controller: _controller,
