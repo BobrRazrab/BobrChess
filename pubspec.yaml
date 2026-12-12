@@ -126,6 +126,8 @@ flutter:
     - assets/sounds/sfx/
     - assets/board-thumbnails/
     - assets/maia/
+    - assets/gotham/tiktok_sticker_2026-12-12_20-44-59.webp
+    - assets/gotham/the-rook.mp3
     - assets/positions.json
     - assets/endgames.json
     - assets/practice.json

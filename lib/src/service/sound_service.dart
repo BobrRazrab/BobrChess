@@ -12,6 +12,7 @@ import 'package:sound_effect/sound_effect.dart';
 
 /// Maximum number of concurrent sounds that can be played.
 const _kMaxConcurrentStreams = 2;
+const _kGothamRookSoundId = 'gothamRook';
 
 final _soundEffectPlugin = SoundEffect();
 
@@ -121,6 +122,16 @@ Future<void> _loadAllSounds(SoundTheme soundTheme, {Set<Sound> excluded = _emtpy
   await Future.wait(
     Sound.values.where((s) => !excluded.contains(s)).map((sound) => _loadSound(soundTheme, sound)),
   );
+  await _loadGothamRookSound(soundTheme);
+}
+
+Future<void> _loadGothamRookSound(SoundTheme theme) async {
+  const assetPath = 'assets/gotham/the-rook.mp3';
+  if (Platform.isLinux) {
+    await _linuxSoundPlayer.load(theme, _kGothamRookSoundId, assetPath);
+  } else {
+    await _soundEffectPlugin.load(_kGothamRookSoundId, assetPath);
+  }
 }
 
 /// Loads a single sound from the given [SoundTheme].
@@ -182,6 +193,19 @@ class SoundService(final Ref _ref) {
       _linuxSoundPlayer.play(sound.name, volume: finalVolume);
     } else {
       _soundEffectPlugin.play(sound.name, volume: finalVolume);
+    }
+  }
+
+  /// Plays the GothamChess rook celebration sound if sound is enabled.
+  Future<void> playGothamRook() async {
+    final preferences = _ref.read(generalPreferencesProvider);
+    final volume = preferences.masterVolume;
+    if (!preferences.isSoundEnabled || volume == 0.0) return;
+
+    if (Platform.isLinux) {
+      _linuxSoundPlayer.play(_kGothamRookSoundId, volume: volume);
+    } else {
+      _soundEffectPlugin.play(_kGothamRookSoundId, volume: volume);
     }
   }
 

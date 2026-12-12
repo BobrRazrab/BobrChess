@@ -401,25 +401,34 @@ class const _Body({
           ),
           AnalysisTreeView(options),
           if (options case ArchivedGame())
-            ServerAnalysisSummary(
-              serverAnalysisSource: analysisState.serverAnalysisSource,
-              playersAnalysis: analysisState.playersAnalysis,
-              pgnHeaders: analysisState.pgnHeaders,
-              whiteUser: analysisState.archivedGame?.white.user,
-              blackUser: analysisState.archivedGame?.black.user,
-              acplChartParams: analysisState.acplChartData != null
-                  ? (
-                      acplChartData: analysisState.acplChartData!,
-                      division: analysisState.division,
-                      rootPly: analysisState.root.position.ply,
-                      currentNodePly: analysisState.currentPosition.ply,
-                      isOnMainline: analysisState.isOnMainline,
-                      onJumpToNode: ref
-                          .read(analysisControllerProvider(options).notifier)
-                          .jumpToNthNodeOnMainline,
-                    )
-                  : null,
-              onRequestServerAnalysis: ref.read(ctrlProvider.notifier).requestServerAnalysis,
+            Column(
+              children: [
+                MoveClassificationSummary(root: analysisState.root),
+                Expanded(
+                  child: ServerAnalysisSummary(
+                    serverAnalysisSource: analysisState.serverAnalysisSource,
+                    playersAnalysis: analysisState.playersAnalysis,
+                    pgnHeaders: analysisState.pgnHeaders,
+                    whiteUser: analysisState.archivedGame?.white.user,
+                    blackUser: analysisState.archivedGame?.black.user,
+                    acplChartParams: analysisState.acplChartData != null
+                        ? (
+                            acplChartData: analysisState.acplChartData!,
+                            division: analysisState.division,
+                            rootPly: analysisState.root.position.ply,
+                            currentNodePly: analysisState.currentPosition.ply,
+                            isOnMainline: analysisState.isOnMainline,
+                            onJumpToNode: ref
+                                .read(analysisControllerProvider(options).notifier)
+                                .jumpToNthNodeOnMainline,
+                          )
+                        : null,
+                    onRequestServerAnalysis: ref
+                        .read(ctrlProvider.notifier)
+                        .requestServerAnalysis,
+                  ),
+                ),
+              ],
             ),
           if (tabs.contains(AnalysisTab.moveTimes))
             ListView(

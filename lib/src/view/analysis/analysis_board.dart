@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:chessground/chessground.dart';
@@ -13,6 +14,7 @@ import 'package:lichess_mobile/src/model/engine/engine_utils.dart';
 import 'package:lichess_mobile/src/model/engine/evaluation_preferences.dart';
 import 'package:lichess_mobile/src/model/engine/position_evaluator.dart';
 import 'package:lichess_mobile/src/model/settings/board_preferences.dart';
+import 'package:lichess_mobile/src/service/sound_service.dart';
 import 'package:lichess_mobile/src/styles/lichess_colors.dart';
 import 'package:lichess_mobile/src/view/analysis/game_analysis_board.dart';
 import 'package:lichess_mobile/src/view/analysis/retro_screen.dart';
@@ -87,6 +89,7 @@ abstract class AnalysisBoardState<
   EngineEvaluationFilters get engineEvaluationFilters;
 
   ChessboardController? _controller;
+  int _rookCelebrationId = 0;
 
   /// Clears all user-drawn shapes from the board.
   void clearDrawnShapes() => _controller?.clearDrawnShapes();
@@ -97,6 +100,12 @@ abstract class AnalysisBoardState<
     final initialState = readCurrentState();
     if (initialState != null) {
       _controller = _createController(initialState, ref.read(boardPreferencesProvider));
+      if (_isRookBrilliant(initialState)) {
+        _rookCelebrationId = 1;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) unawaited(ref.read(soundServiceProvider).playGothamRook());
+        });
+      }
     }
     listenToStateChanges(_onAnalysisStateChanged);
     ref.listenManual<BoardPrefs>(boardPreferencesProvider, _onBoardPrefsChanged);
@@ -135,6 +144,17 @@ abstract class AnalysisBoardState<
 
   void _onAnalysisStateChanged(AnalysisState? prev, AnalysisState? next) {
     if (!mounted || next == null) return;
+    final isNewBrilliantRookMove =
+        _isRookBrilliant(next) &&
+        (prev == null
+            ? _rookCelebrationId == 0
+            : !_isRookBrilliant(prev) ||
+                  prev.currentPosition?.fen != next.currentPosition?.fen ||
+                  prev.currentNode.sanMove?.move.uci != next.currentNode.sanMove?.move.uci);
+    if (isNewBrilliantRookMove) {
+      setState(() => _rookCelebrationId++);
+      unawaited(ref.read(soundServiceProvider).playGothamRook());
+    }
     final boardPrefs = ref.read(boardPreferencesProvider);
     final gameData = _buildGameData(next, boardPrefs);
     final controller = _controller;
@@ -282,6 +302,20 @@ abstract class AnalysisBoardState<
             ),
           ),
       annotations: boardAnnotations,
+      showGothamToolbar: true,
+      onShapeColorChanged: (color) {
+        ref.read(boardPreferencesProvider.notifier).setShapeColor(color);
+      },
+      onRookCelebration: () {
+        unawaited(ref.read(soundServiceProvider).playGothamRook());
+      },
+      rookCelebrationId: _rookCelebrationId,
     );
+  }
+
+  bool _isRookBrilliant(AnalysisState? state) {
+    final currentNode = state?.currentNode;
+    return currentNode?.sanMove?.san.startsWith('R') == true &&
+        currentNode?.nags?.contains(3) == true;
   }
 }

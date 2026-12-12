@@ -118,6 +118,8 @@ jobs:
         run: dart run build_runner build
 
       - run: flutter build ${{ matrix.target }}
+        env:
+          ORG_GRADLE_PROJECT_bobrchessDisableFirebase: 'true'
 
       - name: Upload debug APK
         if: github.event_name == 'workflow_dispatch' && matrix.target == 'apk --debug'

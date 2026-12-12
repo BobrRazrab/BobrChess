@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:chessground/chessground.dart';
 import 'package:collection/collection.dart';
 import 'package:dartchess/dartchess.dart';
@@ -7,6 +9,7 @@ import 'package:lichess_mobile/src/constants.dart';
 import 'package:lichess_mobile/src/model/common/chess.dart';
 import 'package:lichess_mobile/src/model/game/game_board_params.dart';
 import 'package:lichess_mobile/src/model/settings/board_preferences.dart';
+import 'package:lichess_mobile/src/service/sound_service.dart';
 import 'package:lichess_mobile/src/styles/styles.dart';
 import 'package:lichess_mobile/src/utils/screen.dart';
 import 'package:lichess_mobile/src/widgets/board.dart';
@@ -64,6 +67,7 @@ class GameLayout extends ConsumerStatefulWidget {
     this.onSelectMove,
     this.moveListBuilder,
     this.boardOverlay,
+    this.showGothamToolbar = false,
     this.errorMessage,
     this.boardKey,
     this.zenMode = false,
@@ -94,6 +98,7 @@ class GameLayout extends ConsumerStatefulWidget {
       onSelectMove = null,
       moveListBuilder = null,
       boardOverlay = null,
+      showGothamToolbar = false,
       boardKey = null,
       zenMode = false,
       userActionsBar = null,
@@ -166,6 +171,9 @@ class GameLayout extends ConsumerStatefulWidget {
 
   /// Optional widget that will be displayed on top of the board.
   final Widget? boardOverlay;
+
+  /// Whether to show the floating GothamChess drawing and celebration controls.
+  final bool showGothamToolbar;
 
   /// If true, the move list will be hidden
   final bool zenMode;
@@ -457,6 +465,19 @@ class _GameLayoutState() extends ConsumerState<GameLayout> {
                   onMove: rawOnMove,
                   shapes: shapes,
                   settings: settings,
+                  showGothamToolbar: widget.showGothamToolbar,
+                  onShapeColorChanged: widget.showGothamToolbar
+                      ? (color) {
+                          unawaited(
+                            ref.read(boardPreferencesProvider.notifier).setShapeColor(color),
+                          );
+                        }
+                      : null,
+                  onRookCelebration: widget.showGothamToolbar
+                      ? () {
+                          unawaited(ref.read(soundServiceProvider).playGothamRook());
+                        }
+                      : null,
                   boardKey: widget.boardKey,
                   boardOverlay: widget.boardOverlay,
                   error: widget.errorMessage,
@@ -548,6 +569,19 @@ class _GameLayoutState() extends ConsumerState<GameLayout> {
                   onMove: rawOnMove,
                   shapes: shapes,
                   settings: settings,
+                  showGothamToolbar: widget.showGothamToolbar,
+                  onShapeColorChanged: widget.showGothamToolbar
+                      ? (color) {
+                          unawaited(
+                            ref.read(boardPreferencesProvider.notifier).setShapeColor(color),
+                          );
+                        }
+                      : null,
+                  onRookCelebration: widget.showGothamToolbar
+                      ? () {
+                          unawaited(ref.read(soundServiceProvider).playGothamRook());
+                        }
+                      : null,
                   boardKey: widget.boardKey,
                   boardOverlay: widget.boardOverlay,
                   error: widget.errorMessage,
