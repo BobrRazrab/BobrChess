@@ -332,15 +332,15 @@ class _BoardWidgetState() extends State<BoardWidget> {
 
   bool _isKnightArrow(Arrow arrow) {
     final dx = (arrow.dest.file - arrow.orig.file).abs();
-    final dy = (arrow.dest.rank.index - arrow.orig.rank.index).abs();
+    final dy = (arrow.dest.rank.value - arrow.orig.rank.value).abs();
     return (dx == 2 && dy == 1) || (dx == 1 && dy == 2);
   }
 
   Set<CustomShape> _knightArrowShapesFor(Arrow arrow, Side orientation) {
     final fromFile = arrow.orig.file;
-    final fromRank = arrow.orig.rank.index;
+    final fromRank = arrow.orig.rank.value;
     final fileDelta = (arrow.dest.file - fromFile).sign;
-    final rankDelta = (arrow.dest.rank.index - fromRank).sign;
+    final rankDelta = (arrow.dest.rank.value - fromRank).sign;
     final steps = (arrow.dest.file - fromFile).abs() == 2
         ? [(fileDelta, 0), (fileDelta, 0), (0, rankDelta)]
         : [(0, rankDelta), (0, rankDelta), (fileDelta, 0)];
