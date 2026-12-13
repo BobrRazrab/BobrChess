@@ -234,7 +234,7 @@ class _BoardWidgetState() extends State<BoardWidget> {
             ),
           if (widget.showGothamToolbar)
             Positioned(
-              top: 8.0,
+              top: -44.0,
               right: 8.0,
               child: Material(
                 color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.9),

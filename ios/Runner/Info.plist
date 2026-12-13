@@ -110,6 +110,7 @@
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>org.lichess.mobile</string>
+				<string>org.lichess.mobileV2</string>
 			</array>
 		</dict>
 	</array>

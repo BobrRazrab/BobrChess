@@ -9,16 +9,17 @@ import 'package:lichess_mobile/src/model/user/user.dart';
 import 'package:lichess_mobile/src/network/http.dart';
 import 'package:logging/logging.dart';
 
-/// Host of the custom URI scheme callback. Must stay in sync with the
+/// Scheme and host of the custom URI callback. Must stay in sync with the
 /// intent-filter for `net.openid.appauth.RedirectUriReceiverActivity` in
 /// `android/app/src/main/AndroidManifest.xml` and the `CFBundleURLSchemes` entry in `ios/Runner/Info.plist`.
+const _kOAuthCustomSchemeName = 'org.lichess.mobileV2';
 const _kOAuthCustomSchemeCallbackHost = 'login-callback';
 
 /// The custom URI scheme redirect for OAuth.
 ///
 /// Custom schemes are more universally supported across Android browsers/OEMs than
 /// HTTPS App Link redirects, so they are used on every platform and host.
-const kOAuthRedirectUri = '$kLichessCustomUriSchemeName://$_kOAuthCustomSchemeCallbackHost';
+const kOAuthRedirectUri = '$_kOAuthCustomSchemeName://$_kOAuthCustomSchemeCallbackHost';
 const oauthScopes = ['web:mobile'];
 
 /// Thrown when the user dismisses the OAuth session before completing it.

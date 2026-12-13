@@ -166,6 +166,10 @@ void main() {
       ),
     );
 
+    final boardRect = tester.getRect(find.byType(Chessboard));
+    final toolbarButtonRect = tester.getRect(find.byTooltip('blue'));
+    expect(toolbarButtonRect.bottom, lessThanOrEqualTo(boardRect.top));
+
     await tester.tap(find.byTooltip('blue'));
     await tester.pump();
     expect(

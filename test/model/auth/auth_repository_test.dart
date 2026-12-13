@@ -90,7 +90,7 @@ void main() {
       await container.read(authRepositoryProvider).signIn();
 
       expect(redirectUrl, kOAuthRedirectUri);
-      expect(redirectUrl, startsWith('org.lichess.mobile://'));
+      expect(redirectUrl, 'org.lichess.mobileV2://login-callback');
     });
 
     test('throws SignInCancelledException when the user cancels the auth session', () async {
