@@ -10,6 +10,7 @@ import 'package:intl/intl.dart';
 import 'package:lichess_mobile/src/model/analysis/analysis_preferences.dart';
 import 'package:lichess_mobile/src/model/analysis/common_analysis_state.dart';
 import 'package:lichess_mobile/src/model/analysis/forecast.dart';
+import 'package:lichess_mobile/src/model/analysis/local_game_review.dart';
 import 'package:lichess_mobile/src/model/analysis/opening_explorer_mixin.dart';
 import 'package:lichess_mobile/src/model/analysis/server_analysis_mixin.dart';
 import 'package:lichess_mobile/src/model/common/chess.dart';
@@ -18,6 +19,10 @@ import 'package:lichess_mobile/src/model/common/id.dart';
 import 'package:lichess_mobile/src/model/common/node.dart';
 import 'package:lichess_mobile/src/model/common/socket.dart';
 import 'package:lichess_mobile/src/model/common/uci.dart';
+import 'package:lichess_mobile/src/model/engine/engine.dart';
+import 'package:lichess_mobile/src/model/engine/engine_providers.dart';
+import 'package:lichess_mobile/src/model/engine/engine_spec.dart';
+import 'package:lichess_mobile/src/model/engine/engine_utils.dart';
 import 'package:lichess_mobile/src/model/engine/evaluation_mixin.dart';
 import 'package:lichess_mobile/src/model/engine/evaluation_preferences.dart';
 import 'package:lichess_mobile/src/model/engine/position_evaluator.dart';
@@ -619,6 +624,148 @@ class AnalysisController(final AnalysisOptions options)
     state = AsyncData(state.requireValue.copyWith(pgnHeaders: headers));
   }
 
+  /// Reviews every mainline position with the bundled local chess engine and annotates the moves.
+  Future<void> reviewGameMoves() async {
+    if (!state.hasValue || state.requireValue.isReviewingMoves) return;
+    final beforeReview = state.requireValue;
+    final branches = _root.mainline.toList();
+    state = AsyncData(
+      beforeReview.copyWith(isReviewingMoves: true, hasReviewedMoves: false),
+    );
+
+    ProviderSubscription<AsyncValue<Engine>>? engineSubscription;
+    try {
+      if (branches.isEmpty) {
+        state = AsyncData(
+          state.requireValue.copyWith(isReviewingMoves: false, hasReviewedMoves: true),
+        );
+        return;
+      }
+
+      final initialPosition = _root.position;
+      final engineSpec = officialStockfishVariants.contains(_variant) &&
+              !hasNonStandardMaterial(initialPosition)
+          ? const StockfishSpec.light()
+          : const StockfishSpec.fairy();
+      engineSubscription = ref.listen(engineProvider(engineSpec), (_, _) {});
+      final engine = await ref.read(engineProvider(engineSpec).future);
+      if (!ref.mounted) return;
+
+      final reviewContext = EvaluationContext(
+        id: StringId('${options.contextId.value}-local-review'),
+        variant: _variant,
+        initialPosition: initialPosition,
+        enginePref: ChessEnginePref.sfLight,
+      );
+      final positions = [initialPosition, ...branches.map((branch) => branch.position)];
+      final evaluations = <({int score, String? bestMove})>[];
+
+      for (final position in positions) {
+        if (!ref.mounted) return;
+        evaluations.add(await _reviewPosition(engine, reviewContext, position));
+      }
+
+      for (var i = 0; i < branches.length; i++) {
+        final branch = branches[i];
+        final cpLoss = (evaluations[i].score + evaluations[i + 1].score)
+            .clamp(0, 30000)
+            .toInt();
+        final isBestMove = evaluations[i].bestMove == branch.sanMove.normalizeUci(_variant);
+        final isSoundSacrifice =
+            _isSoundSacrifice(branch, evaluations[i + 1].bestMove) && cpLoss <= 50;
+        final nag = classifyLocalMove(
+          centipawnLoss: cpLoss,
+          isSoundSacrifice: isSoundSacrifice,
+          isBestMove: isBestMove,
+        );
+        branch.nags = [
+          ...?branch.nags?.where((existingNag) => !localReviewNags.contains(existingNag)),
+          if (nag != null) nag,
+        ];
+      }
+
+      if (!ref.mounted) return;
+      final latestState = state.requireValue;
+      state = AsyncData(
+        latestState.copyWith(
+          root: _root.view,
+          currentNode: AnalysisCurrentNode.fromNode(_root.nodeAt(latestState.currentPath)),
+          isReviewingMoves: false,
+          hasReviewedMoves: true,
+        ),
+      );
+    } catch (_) {
+      if (ref.mounted && state.hasValue) {
+        state = AsyncData(state.requireValue.copyWith(isReviewingMoves: false));
+      }
+      rethrow;
+    } finally {
+      engineSubscription?.close();
+    }
+  }
+
+  Future<({int score, String? bestMove})> _reviewPosition(
+    Engine engine,
+    EvaluationContext reviewContext,
+    Position position,
+  ) async {
+    if (position.isGameOver) {
+      return (score: position.isCheckmate ? -30000 : 0, bestMove: null);
+    }
+
+    final search = engine.search(
+      SearchRequest(
+        initialPosition: reviewContext.initialPosition,
+        moves: const IListConst([]),
+        variant: _variant,
+        limit: const SearchLimit.depth(8),
+        fenOverride: position.fen,
+        threads: 1,
+        multiPv: 1,
+        game: reviewContext,
+      ),
+    );
+    int? score;
+    final infoSubscription = search.infos.listen((info) {
+      score = info.cp ?? (info.mate != null ? _mateScore(info.mate!) : null);
+    });
+    late final String? bestMove;
+    try {
+      bestMove = await search.bestMove;
+    } finally {
+      await infoSubscription.cancel();
+    }
+
+    if (score == null || bestMove == null) {
+      throw StateError(
+        'The local engine did not return a complete evaluation for ${position.fen}.',
+      );
+    }
+    return (score: score!, bestMove: bestMove);
+  }
+
+  int _mateScore(int mate) {
+    final distance = mate.abs().clamp(0, 100).toInt() * 100;
+    return mate.isNegative ? -30000 + distance : 30000 - distance;
+  }
+
+  bool _isSoundSacrifice(Branch branch, String? opponentBestMove) {
+    if (opponentBestMove == null) return false;
+    final reply = Move.parse(opponentBestMove);
+    if (reply == null || reply.to != branch.sanMove.move.to) return false;
+
+    final replySan = branch.position.makeSan(reply).$2;
+    if (!replySan.contains('x')) return false;
+    final role = branch.position.board.roleAt(reply.to);
+    final materialValue = switch (role) {
+      Role.queen => 9,
+      Role.rook => 5,
+      Role.bishop || Role.knight => 3,
+      _ => 0,
+    };
+    return materialValue >= 3;
+  }
+
   @override
   void refreshCurrentBranchOpening() {
     final curState = state.requireValue;
@@ -890,6 +1037,8 @@ sealed class const AnalysisState._()
     IList<PgnComment>? pgnRootComments,
 
     @Default(false) bool engineInThreatMode,
+    @Default(false) bool isReviewingMoves,
+    @Default(false) bool hasReviewedMoves,
   }) = _AnalysisState;
 
   @override

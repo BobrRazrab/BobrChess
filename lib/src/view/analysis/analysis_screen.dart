@@ -399,7 +399,17 @@ class const _Body({
               ref.read(ctrlProvider.notifier).onUserMove(move);
             },
           ),
-          AnalysisTreeView(options),
+          Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 8.0),
+                child: _LocalReviewPanel(options: options),
+              ),
+              if (analysisState.hasReviewedMoves)
+                MoveClassificationSummary(root: analysisState.root),
+              Expanded(child: AnalysisTreeView(options)),
+            ],
+          ),
           if (options case ArchivedGame())
             Column(
               children: [
@@ -454,6 +464,36 @@ class const _Body({
             ),
           if (options case ActiveCorrespondenceGame()) ConditionalPremoves(options),
         ],
+      ),
+    );
+  }
+}
+
+class const _LocalReviewPanel({required final AnalysisOptions options}) extends ConsumerWidget {
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final analysisState = ref.watch(analysisControllerProvider(options)).requireValue;
+    return SizedBox(
+      width: double.infinity,
+      child: FilledButton.tonalIcon(
+        onPressed: analysisState.isReviewingMoves
+            ? null
+            : () async {
+                try {
+                  await ref.read(analysisControllerProvider(options).notifier).reviewGameMoves();
+                } catch (error) {
+                  if (context.mounted) {
+                    showSnackBar(context, error.toString(), type: SnackBarType.error);
+                  }
+                }
+              },
+        icon: analysisState.isReviewingMoves
+            ? const SizedBox.square(
+                dimension: 18.0,
+                child: CircularProgressIndicator.adaptive(strokeWidth: 2.0),
+              )
+            : const Icon(Icons.auto_awesome),
+        label: const Text('Chess.com Review'),
       ),
     );
   }
