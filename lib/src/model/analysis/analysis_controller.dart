@@ -659,6 +659,7 @@ class AnalysisController(final AnalysisOptions options)
       );
       final positions = [initialPosition, ...branches.map((branch) => branch.position)];
       final evaluations = <({int score, String? bestMove})>[];
+      var rookBrilliantCount = 0;
 
       for (final position in positions) {
         if (!ref.mounted) return;
@@ -678,6 +679,9 @@ class AnalysisController(final AnalysisOptions options)
           isSoundSacrifice: isSoundSacrifice,
           isBestMove: isBestMove,
         );
+        if (nag == 3 && branch.sanMove.san.startsWith('R')) {
+          rookBrilliantCount++;
+        }
         branch.nags = [
           ...?branch.nags?.where((existingNag) => !localReviewNags.contains(existingNag)),
           if (nag != null) nag,
@@ -692,6 +696,8 @@ class AnalysisController(final AnalysisOptions options)
           currentNode: AnalysisCurrentNode.fromNode(_root.nodeAt(latestState.currentPath)),
           isReviewingMoves: false,
           hasReviewedMoves: true,
+          reviewedRookBrilliantCount:
+              latestState.reviewedRookBrilliantCount + rookBrilliantCount,
         ),
       );
     } catch (_) {
@@ -1039,6 +1045,7 @@ sealed class const AnalysisState._()
     @Default(false) bool engineInThreatMode,
     @Default(false) bool isReviewingMoves,
     @Default(false) bool hasReviewedMoves,
+    @Default(0) int reviewedRookBrilliantCount,
   }) = _AnalysisState;
 
   @override

@@ -24,6 +24,10 @@ class _GameAnalysisBoardState()
   AnalysisState? readCurrentState() => ref.read(analysisControllerProvider(widget.options)).value;
 
   @override
+  int reviewedRookBrilliantCountFor(AnalysisState? state) =>
+      state?.reviewedRookBrilliantCount ?? 0;
+
+  @override
   void listenToStateChanges(void Function(AnalysisState? prev, AnalysisState? next) listener) =>
       ref.listenManual<AnalysisState?>(
         analysisControllerProvider(widget.options).select((v) => v.value),

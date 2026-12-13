@@ -59,6 +59,9 @@ abstract class AnalysisBoardState<
   /// Implement as: `ref.read(yourControllerProvider(...)).value`
   AnalysisState? readCurrentState();
 
+  /// Review-only rook celebrations to trigger independently of the selected move.
+  int reviewedRookBrilliantCountFor(AnalysisState? state) => 0;
+
   /// Sets up a subscription to analysis state changes.
   ///
   /// Called in [initState] to drive controller position updates.
@@ -151,9 +154,16 @@ abstract class AnalysisBoardState<
             : !_isRookBrilliant(prev) ||
                   prev.currentPosition?.fen != next.currentPosition?.fen ||
                   prev.currentNode.sanMove?.move.uci != next.currentNode.sanMove?.move.uci);
-    if (isNewBrilliantRookMove) {
-      setState(() => _rookCelebrationId++);
-      unawaited(ref.read(soundServiceProvider).playGothamRook());
+    final newlyReviewedRookBrilliants = math.max(
+      0,
+      reviewedRookBrilliantCountFor(next) - reviewedRookBrilliantCountFor(prev),
+    ).toInt();
+    if (isNewBrilliantRookMove || newlyReviewedRookBrilliants > 0) {
+      final celebrationCount = math.max(1, newlyReviewedRookBrilliants).toInt();
+      setState(() => _rookCelebrationId += celebrationCount);
+      for (var i = 0; i < celebrationCount; i++) {
+        unawaited(ref.read(soundServiceProvider).playGothamRook());
+      }
     }
     final boardPrefs = ref.read(boardPreferencesProvider);
     final gameData = _buildGameData(next, boardPrefs);
