@@ -58,7 +58,7 @@ jobs:
 
       - name: Build APK
         run: flutter build apk --debug --dart-define=LICHESS_HOST=lichess.org --dart-define=LICHESS_WS_HOST=socket.lichess.org
-env:
+        env:
           ORG_GRADLE_PROJECT_bobrchessDisableFirebase: 'true'
 
       - name: Upload debug APK

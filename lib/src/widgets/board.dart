@@ -217,69 +217,71 @@ class _BoardWidgetState() extends State<BoardWidget> {
 
     final overlay = boardOverlay ?? (error != null ? _ErrorWidget(errorMessage: error) : null);
 
-    if (overlay != null || widget.showGothamToolbar) {
-      return Stack(
-        clipBehavior: Clip.none,
-        children: [
-          board,
-          if (overlay != null)
-            Positioned(
-              left: 16.0,
-              right: 16.0,
-              top: 0,
-              bottom: 0,
-              child: Center(
-                child: OverflowBox(maxHeight: double.infinity, child: overlay),
-              ),
-            ),
-          if (widget.showGothamToolbar)
-            Positioned(
-              top: -44.0,
-              right: 8.0,
-              child: Material(
-                color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.9),
-                elevation: 3.0,
-                borderRadius: BorderRadius.circular(20.0),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4.0),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (final color in ShapeColor.values)
-                        IconButton(
-                          tooltip: color.name,
-                          visualDensity: VisualDensity.compact,
-                          constraints: const BoxConstraints.tightFor(width: 32.0, height: 36.0),
-                          padding: EdgeInsets.zero,
-                          onPressed: () {
-                            setState(() => _shapeColor = color);
-                            widget.onShapeColorChanged?.call(color);
-                          },
-                          icon: Icon(
-                            color == _shapeColor ? Icons.check_circle : Icons.circle,
-                            color: color.color,
-                            size: 19.0,
-                          ),
-                        ),
-                      TextButton(
-                        onPressed: () => _celebrateRook(playSound: true),
-                        style: TextButton.styleFrom(
-                          minimumSize: Size.zero,
-                          padding: const EdgeInsets.symmetric(horizontal: 5.0),
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
-                        child: const Text('♜!!'),
-                      ),
-                    ],
-                  ),
+    final boardContent = overlay == null
+        ? board
+        : Stack(
+            clipBehavior: Clip.none,
+            children: [
+              board,
+              Positioned(
+                left: 16.0,
+                right: 16.0,
+                top: 0,
+                bottom: 0,
+                child: Center(
+                  child: OverflowBox(maxHeight: double.infinity, child: overlay),
                 ),
               ),
-            ),
-        ],
-      );
-    }
+            ],
+          );
 
-    return board;
+    if (!widget.showGothamToolbar) return boardContent;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Material(
+          color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.9),
+          elevation: 3.0,
+          borderRadius: BorderRadius.circular(20.0),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4.0),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final color in ShapeColor.values)
+                  IconButton(
+                    tooltip: color.name,
+                    visualDensity: VisualDensity.compact,
+                    constraints: const BoxConstraints.tightFor(width: 32.0, height: 36.0),
+                    padding: EdgeInsets.zero,
+                    onPressed: () {
+                      setState(() => _shapeColor = color);
+                      widget.onShapeColorChanged?.call(color);
+                    },
+                    icon: Icon(
+                      color == _shapeColor ? Icons.check_circle : Icons.circle,
+                      color: color.color,
+                      size: 19.0,
+                    ),
+                  ),
+                TextButton(
+                  onPressed: () => _celebrateRook(playSound: true),
+                  style: TextButton.styleFrom(
+                    minimumSize: Size.zero,
+                    padding: const EdgeInsets.symmetric(horizontal: 5.0),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  child: const Text('♜!!'),
+                ),
+              ],
+            ),
+          ),
+        ),
+        boardContent,
+      ],
+    );
   }
 
   void _normalizeKnightArrows() {
